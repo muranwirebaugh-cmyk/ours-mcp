@@ -1,14 +1,19 @@
 {
   "name": "ours-mcp",
-  "version": "1.0.0",
-  "description": "Official Model Context Protocol (MCP) stdio & Streamable HTTP bridge for OURS (ours.meme) — 48 non-custodial BNB Chain perpetual DEX tools covering live Pyth BTC, ETH & 24/7 Gold (XAU) quotes, isolated Meme LP vaults, and 0%-open/close-fee order building.",
+  "version": "1.0.1",
+  "description": "Official Model Context Protocol (MCP) stdio & Streamable HTTP bridge for OURS (ours.meme) — 48 non-custodial BNB Chain perpetual DEX tools covering live Pyth BTC, ETH & 24/7 Gold (XAU) quotes, USDC & isolated Meme LP vaults, and 0%-open/losing-close-fee order building.",
   "type": "module",
   "bin": {
     "ours-mcp": "./bin/ours-mcp.mjs"
   },
+  "files": [
+    "bin/ours-mcp.mjs",
+    "README.md",
+    "LICENSE"
+  ],
   "scripts": {
     "start": "node ./bin/ours-mcp.mjs",
-    "test": "echo '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"smoke-test\",\"version\":\"1.0.0\"}}}' | node ./bin/ours-mcp.mjs"
+    "test": "node --test ./test/bridge.test.mjs"
   },
   "keywords": [
     "mcp",
