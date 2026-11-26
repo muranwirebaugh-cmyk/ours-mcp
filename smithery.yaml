@@ -1,0 +1,14 @@
+startCommand:
+  type: stdio
+  configSchema:
+    type: object
+    properties:
+      oursApiKey:
+        type: string
+        description: Optional wallet-signed OURS API Key (mpk_...) from https://ours.meme/agent for higher rate limits and account-scoped queries.
+  commandFunction: |-
+    (config) => ({
+      command: 'node',
+      args: ['bin/ours-mcp.mjs'],
+      env: config.oursApiKey ? { OURS_API_KEY: config.oursApiKey } : {}
+    })

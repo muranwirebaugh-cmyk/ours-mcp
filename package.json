@@ -1,0 +1,35 @@
+{
+  "name": "ours-mcp",
+  "version": "1.0.0",
+  "description": "Official Model Context Protocol (MCP) stdio & Streamable HTTP bridge for OURS (ours.meme) — 48 non-custodial BNB Chain perpetual DEX tools covering live Pyth BTC, ETH & 24/7 Gold (XAU) quotes, isolated Meme LP vaults, and 0%-open/close-fee order building.",
+  "type": "module",
+  "bin": {
+    "ours-mcp": "./bin/ours-mcp.mjs"
+  },
+  "scripts": {
+    "start": "node ./bin/ours-mcp.mjs",
+    "test": "echo '{\"jsonrpc\":\"2.0\",\"id\":1,\"method\":\"initialize\",\"params\":{\"protocolVersion\":\"2024-11-05\",\"capabilities\":{},\"clientInfo\":{\"name\":\"smoke-test\",\"version\":\"1.0.0\"}}}' | node ./bin/ours-mcp.mjs"
+  },
+  "keywords": [
+    "mcp",
+    "model-context-protocol",
+    "bnb-chain",
+    "bsc",
+    "perpetual-dex",
+    "pyth-network",
+    "gold",
+    "xau",
+    "defi",
+    "web3",
+    "ours"
+  ],
+  "homepage": "https://ours.meme",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/muranwirebaugh-cmyk/ours-mcp.git"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}
