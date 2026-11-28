@@ -1,0 +1,25 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.muranwirebaugh-cmyk/oursmeme",
+  "title": "OursMeme BNB Chain Perpetuals",
+  "description": "48-tool BNB Chain perpetual DEX MCP for live Pyth BTC/ETH/XAU quotes and unsigned EVM calldata.",
+  "version": "1.0.0",
+  "websiteUrl": "https://ours.meme/agent",
+  "icons": [
+    {
+      "src": "https://ours.meme/apple-touch-icon.png",
+      "mimeType": "image/png"
+    }
+  ],
+  "repository": {
+    "url": "https://github.com/muranwirebaugh-cmyk/ours-mcp",
+    "source": "github",
+    "id": "1472592027"
+  },
+  "remotes": [
+    {
+      "type": "streamable-http",
+      "url": "https://devapi.ours.meme/api/mcp"
+    }
+  ]
+}
