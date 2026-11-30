@@ -1,14 +1,24 @@
 #!/usr/bin/env node
 /**
- * OURS (https://ours.meme) Official Stdio-to-Streamable-HTTP MCP Bridge
- * Forwards JSON-RPC 2.0 MCP messages over stdio to the OURS MCP HTTP endpoint (48 tools).
- * Zero external dependencies; never touches wallet private keys.
+ * OURS (https://ours.meme) Official Stdio-to-Streamable-HTTP MCP Bridge + 0-Gas Session Executor
+ * - Forwards all 48 upstream MCP tools over Streamable HTTP (auto-injecting paired `mpk_*` API key when present).
+ * - Augments `tools/list` and handles `tools/call` locally for 8 non-custodial TradingSession tools
+ *   (`ours_session_status`, `ours_pair_start`, `ours_pair_complete`, `ours_set_guardrails`,
+ *    `ours_open_position`, `ours_close_position`, `ours_set_tp_sl`, `ours_cancel_orders`).
+ * - Zero external npm dependencies; never touches main wallet private keys.
  */
 import readline from 'node:readline';
+import { LOCAL_TOOLS, LOCAL_TOOL_NAMES, handleLocalToolCall } from '../lib/executor.mjs';
+import { loadSessionState } from '../lib/session-store.mjs';
 
 const ENDPOINT = process.env.OURS_MCP_URL || 'https://devapi.ours.meme/api/mcp';
-const API_KEY = process.env.OURS_API_KEY || '';
 const TIMEOUT_MS = Math.max(1_000, Number(process.env.OURS_MCP_TIMEOUT_MS) || 30_000);
+
+function resolveEffectiveApiKey() {
+  if (process.env.OURS_API_KEY) return process.env.OURS_API_KEY;
+  const saved = loadSessionState(process.env);
+  return saved?.apiKey || '';
+}
 
 function hasValidId(msg) {
   return Boolean(msg && typeof msg === 'object' && (typeof msg.id === 'string' || typeof msg.id === 'number'));
@@ -36,6 +46,15 @@ function replyError(parsed, code, message) {
   }
 }
 
+function augmentToolsListIfNeeded(obj, parsedReq) {
+  const isListSingle =
+    parsedReq && !Array.isArray(parsedReq) && parsedReq.method === 'tools/list' && obj && !Array.isArray(obj) && Array.isArray(obj.result?.tools);
+  if (!isListSingle) return obj;
+  const existing = new Set(obj.result.tools.map((t) => t?.name));
+  const merged = [...LOCAL_TOOLS.filter((t) => !existing.has(t.name)), ...obj.result.tools];
+  return { ...obj, result: { ...obj.result, tools: merged } };
+}
+
 function writeValidatedJsonRpc(raw, parsedReq) {
   let obj;
   try {
@@ -53,7 +72,8 @@ function writeValidatedJsonRpc(raw, parsedReq) {
     replyError(parsedReq, -32000, typeof msg === 'string' ? msg : JSON.stringify(msg));
     return;
   }
-  process.stdout.write(JSON.stringify(obj) + '\n');
+  const finalObj = augmentToolsListIfNeeded(obj, parsedReq);
+  process.stdout.write(JSON.stringify(finalObj) + '\n');
 }
 
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
@@ -83,12 +103,59 @@ rl.on('line', async (line) => {
     return;
   }
 
+  // Handle local 0-Gas TradingSession tools directly without round-tripping private session state
+  if (
+    parsed &&
+    !Array.isArray(parsed) &&
+    parsed.method === 'tools/call' &&
+    parsed.params &&
+    LOCAL_TOOL_NAMES.has(parsed.params.name)
+  ) {
+    pending++;
+    try {
+      const data = await handleLocalToolCall(parsed.params.name, parsed.params.arguments || {}, {
+        mcpEndpoint: ENDPOINT,
+        env: process.env,
+      });
+      if (hasValidId(parsed)) {
+        process.stdout.write(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: parsed.id,
+            result: {
+              content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+              structuredContent: data,
+            },
+          }) + '\n'
+        );
+      }
+    } catch (err) {
+      if (hasValidId(parsed)) {
+        process.stdout.write(
+          JSON.stringify({
+            jsonrpc: '2.0',
+            id: parsed.id,
+            result: {
+              isError: true,
+              content: [{ type: 'text', text: err instanceof Error ? err.message : String(err) }],
+            },
+          }) + '\n'
+        );
+      }
+    } finally {
+      pending--;
+      maybeFinish();
+    }
+    return;
+  }
+
+  const apiKey = resolveEffectiveApiKey();
   const headers = {
     'Content-Type': 'application/json',
     Accept: 'application/json, text/event-stream',
   };
-  if (API_KEY) {
-    headers['X-API-Key'] = API_KEY;
+  if (apiKey) {
+    headers['X-API-Key'] = apiKey;
   }
 
   pending++;

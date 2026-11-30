@@ -1,43 +1,40 @@
-# OURS MCP Server (`ours-mcp`)
+# OURS MCP Server (`ours-mcp` v1.1)
 
 [![muranwirebaugh-cmyk/ours-mcp MCP server](https://glama.ai/mcp/servers/muranwirebaugh-cmyk/ours-mcp/badges/score.svg)](https://glama.ai/mcp/servers/muranwirebaugh-cmyk/ours-mcp)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![ARD 1.0](https://img.shields.io/badge/ARD_1.0-100%2F100-brightgreen)](https://ours.meme/.well-known/ai-catalog.json)
 
-Official **Model Context Protocol (MCP)** server and zero-dependency stdio bridge for **[OURS (`ours.meme`)](https://ours.meme/en)** — an AI-native perpetual DEX on **BNB Smart Chain (BSC)** supporting both **USDC-margined** (with shared MLV/GLV pools) and **isolated Meme token-margined** markets, featuring `0%` open / losing-close / stop-loss fees (profit haircut + `2%` profit fee + `1%` risk reserve only on profitable closes), pure **Pyth Network** `BTC / ETH / 24x7 Gold (XAU)` bid/ask execution, and community vaults for BNB Chain meme ecosystems.
+Official **Model Context Protocol (MCP)** server, **0-Gas TradingSession executor**, and zero-dependency stdio bridge for **[OURS (`ours.meme`)](https://ours.meme/en)** — an AI-native perpetual DEX on **BNB Smart Chain (BSC)** supporting both **USDC-margined** (with shared MLV/GLV pools) and **isolated Meme token-margined** markets, featuring `0%` open / losing-close / stop-loss fees, pure **Pyth Network** `BTC / ETH / 24x7 Gold (XAU)` bid/ask execution, and **~250ms sequenced fills**.
 
 - **English Portal**: [https://ours.meme/en](https://ours.meme/en) | **简体中文**: [https://ours.meme](https://ours.meme) | **日本語**: [https://ours.meme/ja](https://ours.meme/ja) | **한국어**: [https://ours.meme/ko](https://ours.meme/ko)
-- **48-Tool Agent & MCP Specification**: [https://ours.meme/agent.md](https://ours.meme/agent.md)
-- **OpenAPI 3.1 Schema (Public BSC Testnet)**: `https://devapi.ours.meme/api/agent/openapi.json` *(Mainnet endpoint `https://api.ours.meme/api/mcp` activates at mainnet launch; override anytime via `OURS_MCP_URL`)*
-- **Official X**: [@OursPerp](https://x.com/OursPerp)
+- **1-Click AI Session Pairing & Kill-Switch**: [https://ours.meme/agent](https://ours.meme/agent)
+- **56-Tool Agent & MCP Specification**: [https://ours.meme/agent.md](https://ours.meme/agent.md)
+- **Bundled Agent Skill (`SKILL.md`)**: [`./skills/oursmeme/SKILL.md`](./skills/oursmeme/SKILL.md)
+
+---
+
+## Why Local `ours-mcp` v1.1? (56 Tools = 48 Upstream + 8 Local 0-Gas Tools)
+
+While remote HTTP (`https://devapi.ours.meme/api/mcp`) provides 48 read-only & unsigned calldata builder tools, running **`npx -y ours-mcp`** locally unlocks **non-custodial 0-BNB-Gas order execution in ~250ms** without ever exposing your main wallet private key:
+
+1. **1-Click Browser Pairing (`ours_pair_start` -> `/agent?pair=1...`)**: Generates a scoped `TradingSession` key locally (`~/.ours/session.json`, `chmod 0600`). You sign **once** in MetaMask / Rabby / OKX on `ours.meme/agent` (platform sponsors the BNB gas).
+2. **Smart-Contract Enforced Safety**: On-chain `TradingSessionRegistry` strictly forbids withdrawals, token transfers, or third-party receivers — PnL can only settle back to your own wallet or `SequencerVault`.
+3. **250ms Sequenced Fills + Gasless TP/SL**:
+   - `ours_open_position` / `ours_close_position`: Instant market orders via `SequencedSettlementRouter` (`0 BNB` gas) or limit/TP/SL orders via `GaslessOrders`.
+   - `ours_set_tp_sl` / `ours_cancel_orders`: Manage risk orders 24/7 with `0 BNB` gas.
+   - `ours_session_status` / `ours_set_guardrails`: Local per-order USDC cap, max leverage cap, UTC daily cap, market allowlist, and instant kill-switch (`paused: true`).
 
 ---
 
 ## Quick Start
 
-### Option A — Remote Streamable HTTP (Zero Install)
-
-Connect Claude Code, Cursor, Windsurf, or any Streamable-HTTP MCP client directly to the hosted endpoint (currently serving public **BSC Testnet, Chain ID 97**):
+### Option A — Full 0-Gas Execution Mode (Recommended for Claude Code / Cursor / Desktop / Agents)
 
 ```bash
-claude mcp add --transport http oursmeme https://devapi.ours.meme/api/mcp
+claude mcp add oursmeme -- npx -y ours-mcp
 ```
 
-Or add to `.cursor/mcp.json`:
-
-```json
-{
-  "mcpServers": {
-    "oursmeme": {
-      "url": "https://devapi.ours.meme/api/mcp"
-    }
-  }
-}
-```
-
-### Option B — Local Stdio Bridge (Claude Desktop / Smithery / Glama)
-
-For stdio-only MCP hosts (such as local Claude Desktop configs), run via `npx` or clone this zero-dependency Node.js (`>=18`) bridge:
+Or add to `.cursor/mcp.json` / `claude_desktop_config.json`:
 
 ```json
 {
@@ -46,7 +43,6 @@ For stdio-only MCP hosts (such as local Claude Desktop configs), run via `npx` o
       "command": "npx",
       "args": ["-y", "ours-mcp"],
       "env": {
-        "OURS_API_KEY": "optional_mpk_key_from_ours_meme_agent",
         "OURS_MCP_URL": "https://devapi.ours.meme/api/mcp"
       }
     }
@@ -54,7 +50,16 @@ For stdio-only MCP hosts (such as local Claude Desktop configs), run via `npx` o
 }
 ```
 
-Or run from a local checkout:
+Then simply tell your AI agent:
+> *"Pair my OURS trading session with a 50 USDC per-order cap and 10x max leverage."*
+
+### Option B — Remote Streamable HTTP (Read-Only + Unsigned Calldata Builders)
+
+```bash
+claude mcp add --transport http oursmeme https://devapi.ours.meme/api/mcp
+```
+
+### Run Tests from Source
 
 ```bash
 git clone https://github.com/muranwirebaugh-cmyk/ours-mcp.git
@@ -62,20 +67,17 @@ cd ours-mcp
 npm test
 ```
 
-> **Note on `OURS_API_KEY`**: Public market data and unsigned trade builders work without an API key, while personal account telemetry and `build_launch_market` (staging required token metadata) require an `mpk_*` key bound to the wallet.
-
 ---
 
-## What the 48 MCP Tools Cover
+## Local 0-Gas Session Tools Reference
 
-1. **Market & Pure Pyth Quotes (`get_rules`, `list_markets`, `get_price`, `get_trending`)**: Query live Pyth `BTC`, `ETH`, and **24/7 Gold (`XAU`)** bid/ask quotes (`0` platform spread markup), 50/50 net-OI funding skews, and 7-day realized LP / Coin-Days dividend APRs.
-2. **Orderflow & Risk Telemetry (`get_market_positions`, `get_market_series`, `get_leaderboard`, `get_token_holders`)**: Inspect long/short open interest distribution, liquidation levels, and isolated BNB Chain meme vault depth.
-3. **Non-Custodial Transaction Builders (`build_*`)**: Construct unsigned EVM transactions (`to / data / value / chainId`) for `0%`-entry / `0%`-losing-exit perpetual orders (fees apply only on realized profit), LP deposits, and market creation. **No tool ever requests or touches private keys.**
-4. **Scoped On-Chain Agent Guardrails ([`ours.meme/agent`](https://ours.meme/en/agent))**: Authorize bounded session keys with hard `USDC` margin caps, order-count expiries, and smart-contract-enforced settlement strictly back to your main wallet.
-
----
-
-## Multilingual Documentation
-
-- **Protocol Academy (EN / 简 / 繁 / 日 / 한)**: [https://ours.meme/en/learn](https://ours.meme/en/learn)
-- **Transparent On-Chain Fee Simulator**: [https://ours.meme/en/calculator](https://ours.meme/en/calculator)
+| Tool | Description |
+| --- | --- |
+| `ours_session_status` | Check paired wallet, `SequencerVault` USDC margin, on-chain session expiry, and active guardrails |
+| `ours_pair_start` | Generate local `TradingSession` key & open 1-click browser pairing URL (`127.0.0.1` auto-callback + remote token) |
+| `ours_pair_complete` | Verify loopback pairing or import `ours_pair_v1_...` token on remote SSH / cloud servers |
+| `ours_set_guardrails` | Configure `paused` kill-switch, `maxMarginPerOrderUsdc`, `maxLeverage`, `dailyMarginCapUsdc`, `allowedMarkets` |
+| `ours_open_position` | Execute 0-Gas market (~250ms Sequencer) or limit / TP / SL open order |
+| `ours_close_position` | Execute 0-Gas market (~250ms Sequencer back to Vault) or limit close order |
+| `ours_set_tp_sl` | Place or update 0-Gas Take-Profit / Stop-Loss orders via `GaslessOrders` |
+| `ours_cancel_orders` | Cancel pending orders with 0 BNB Gas via `GaslessOrders` |
