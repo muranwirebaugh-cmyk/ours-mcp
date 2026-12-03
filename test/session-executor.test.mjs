@@ -25,12 +25,19 @@ import { encodePairingToken } from '../lib/session-store.mjs';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const BIN_PATH = path.resolve(__dirname, '../bin/ours-mcp.mjs');
-const VIEM_DIR = path.resolve(__dirname, '../../memeperp-web/node_modules/viem/_esm');
+const VIEM_CANDIDATES = [
+  path.resolve(__dirname, '../node_modules/viem/_esm'),
+  path.resolve(__dirname, '../../../node_modules/viem/_esm'),
+  path.resolve(__dirname, '../../node_modules/viem/_esm'),
+  path.resolve(__dirname, '../../memeperp-web/node_modules/viem/_esm'),
+  path.resolve(__dirname, '../../../../memeperp-web/node_modules/viem/_esm'),
+];
 
 async function loadOptionalViem() {
-  if (!fs.existsSync(path.join(VIEM_DIR, 'index.js'))) return null;
-  const viem = await import(pathToFileURL(path.join(VIEM_DIR, 'index.js')).href);
-  const accounts = await import(pathToFileURL(path.join(VIEM_DIR, 'accounts/index.js')).href);
+  const dir = VIEM_CANDIDATES.find((d) => fs.existsSync(path.join(d, 'index.js')));
+  if (!dir) return null;
+  const viem = await import(pathToFileURL(path.join(dir, 'index.js')).href);
+  const accounts = await import(pathToFileURL(path.join(dir, 'accounts/index.js')).href);
   return { ...viem, ...accounts };
 }
 
@@ -509,6 +516,7 @@ test('end-to-end MCP pairing, guardrails, 250ms Sequencer execution, vaultClose 
 
       if (url.pathname === '/api/agent/tools/build_open_position') {
         const reqJson = JSON.parse(body);
+        const isThin = reqJson.market === 'thin-meme';
         const sendData = viem.encodeFunctionData({
           abi: routerAbi,
           functionName: 'sendTokens',
@@ -554,6 +562,8 @@ test('end-to-end MCP pairing, guardrails, 250ms Sequencer execution, vaultClose 
             code: 0,
             data: {
               summary: { market: reqJson.market, side: reqJson.side, collateral: reqJson.collateral, leverage: reqJson.leverage },
+              market: { slug: reqJson.market, symbol: isThin ? 'THIN' : 'BTC', official: !isThin, market: MARKET },
+              poolUsdc: isThin ? 1200 : 1000000,
               steps: [{ to: ROUTER, data: multi, value: '600000000000000', chainId: 97 }],
             },
           })
@@ -840,7 +850,52 @@ test('end-to-end MCP pairing, guardrails, 250ms Sequencer execution, vaultClose 
     assert.deepEqual(closeReceiverAttempts, [ROUTER, ACCOUNT]);
     assert.equal(capturedRelays.length, 2); // createOrders + cancelOrders
 
-    // 6. Local Kill-Switch (`paused: true`) blocks trading immediately
+    // 6. Thin non-official creator market (< minCreatorPoolUsdc) is blocked unless explicitly allowlisted
+    const thinBlocked = await runBridgeLines(
+      [
+        {
+          jsonrpc: '2.0',
+          id: 81,
+          method: 'tools/call',
+          params: { name: 'ours_open_position', arguments: { market: 'thin-meme', side: 'long', collateral: 20, leverage: 5 } },
+        },
+      ],
+      env
+    );
+    assert.equal(thinBlocked.stdout[0].result.isError, true);
+    assert.match(thinBlocked.stdout[0].result.content[0].text, /minCreatorPoolUsdc/);
+
+    // 7. Guardrail one-way ratchet: tightening works, loosening or unpausing while active is rejected
+    const tightenOk = await runBridgeLines(
+      [
+        {
+          jsonrpc: '2.0',
+          id: 82,
+          method: 'tools/call',
+          params: { name: 'ours_set_guardrails', arguments: { maxMarginPerOrderUsdc: 30, allowedMarkets: ['BTC'] } },
+        },
+        {
+          jsonrpc: '2.0',
+          id: 83,
+          method: 'tools/call',
+          params: { name: 'ours_set_guardrails', arguments: { maxMarginPerOrderUsdc: 500 } },
+        },
+        {
+          jsonrpc: '2.0',
+          id: 84,
+          method: 'tools/call',
+          params: { name: 'ours_set_guardrails', arguments: { allowedMarkets: [] } },
+        },
+      ],
+      env
+    );
+    assert.equal(tightenOk.stdout.find((m) => m.id === 82).result.isError, undefined);
+    assert.equal(tightenOk.stdout.find((m) => m.id === 83).result.isError, true);
+    assert.match(tightenOk.stdout.find((m) => m.id === 83).result.content[0].text, /Guardrail ratchet/);
+    assert.equal(tightenOk.stdout.find((m) => m.id === 84).result.isError, true);
+    assert.match(tightenOk.stdout.find((m) => m.id === 84).result.content[0].text, /Guardrail ratchet/);
+
+    // 8. Local Kill-Switch (`paused: true`) blocks trading immediately & refuses MCP unpause without re-pair
     const pauseAndTry = await runBridgeLines(
       [
         { jsonrpc: '2.0', id: 9, method: 'tools/call', params: { name: 'ours_set_guardrails', arguments: { paused: true } } },
@@ -850,12 +905,16 @@ test('end-to-end MCP pairing, guardrails, 250ms Sequencer execution, vaultClose 
           method: 'tools/call',
           params: { name: 'ours_open_position', arguments: { market: 'BTC', side: 'long', collateral: 10, leverage: 5 } },
         },
+        { jsonrpc: '2.0', id: 11, method: 'tools/call', params: { name: 'ours_set_guardrails', arguments: { paused: false } } },
       ],
       env
     );
     const errMsg = pauseAndTry.stdout.find((m) => m.id === 10);
     assert.equal(errMsg.result.isError, true);
     assert.match(errMsg.result.content[0].text, /Kill-Switch is active/);
+    const unpauseMsg = pauseAndTry.stdout.find((m) => m.id === 11);
+    assert.equal(unpauseMsg.result.isError, true);
+    assert.match(unpauseMsg.result.content[0].text, /cannot unpause/);
   } finally {
     mockServer.close();
     fs.rmSync(tmpDir, { recursive: true, force: true });
