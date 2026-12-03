@@ -79,6 +79,16 @@ function writeValidatedJsonRpc(raw, parsedReq) {
 const rl = readline.createInterface({ input: process.stdin, terminal: false });
 let pending = 0;
 let stdinClosed = false;
+let localSerialQueue = Promise.resolve();
+
+function enqueueSerial(fn) {
+  const next = localSerialQueue.then(fn, fn);
+  localSerialQueue = next.then(
+    () => undefined,
+    () => undefined
+  );
+  return next;
+}
 
 function maybeFinish() {
   if (stdinClosed && pending === 0) {
@@ -103,7 +113,7 @@ rl.on('line', async (line) => {
     return;
   }
 
-  // Handle local 0-Gas TradingSession tools directly without round-tripping private session state
+  // Handle local 0-Gas TradingSession tools directly (serialized via mutex queue) without round-tripping private session state
   if (
     parsed &&
     !Array.isArray(parsed) &&
@@ -112,40 +122,42 @@ rl.on('line', async (line) => {
     LOCAL_TOOL_NAMES.has(parsed.params.name)
   ) {
     pending++;
-    try {
-      const data = await handleLocalToolCall(parsed.params.name, parsed.params.arguments || {}, {
-        mcpEndpoint: ENDPOINT,
-        env: process.env,
-      });
-      if (hasValidId(parsed)) {
-        process.stdout.write(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            id: parsed.id,
-            result: {
-              content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
-              structuredContent: data,
-            },
-          }) + '\n'
-        );
+    await enqueueSerial(async () => {
+      try {
+        const data = await handleLocalToolCall(parsed.params.name, parsed.params.arguments || {}, {
+          mcpEndpoint: ENDPOINT,
+          env: process.env,
+        });
+        if (hasValidId(parsed)) {
+          process.stdout.write(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: parsed.id,
+              result: {
+                content: [{ type: 'text', text: JSON.stringify(data, null, 2) }],
+                structuredContent: data,
+              },
+            }) + '\n'
+          );
+        }
+      } catch (err) {
+        if (hasValidId(parsed)) {
+          process.stdout.write(
+            JSON.stringify({
+              jsonrpc: '2.0',
+              id: parsed.id,
+              result: {
+                isError: true,
+                content: [{ type: 'text', text: err instanceof Error ? err.message : String(err) }],
+              },
+            }) + '\n'
+          );
+        }
+      } finally {
+        pending--;
+        maybeFinish();
       }
-    } catch (err) {
-      if (hasValidId(parsed)) {
-        process.stdout.write(
-          JSON.stringify({
-            jsonrpc: '2.0',
-            id: parsed.id,
-            result: {
-              isError: true,
-              content: [{ type: 'text', text: err instanceof Error ? err.message : String(err) }],
-            },
-          }) + '\n'
-        );
-      }
-    } finally {
-      pending--;
-      maybeFinish();
-    }
+    });
     return;
   }
 
