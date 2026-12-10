@@ -1,7 +1,7 @@
 {
   "name": "ours-mcp",
   "version": "1.1.0",
-  "description": "Official Model Context Protocol (MCP) server, 0-Gas TradingSession executor & zero-dependency stdio bridge for OURS (ours.meme) — 56 non-custodial BNB Chain perpetual DEX tools covering live Pyth BTC, ETH & 24/7 Gold (XAU) quotes, 1-click browser pairing, 250ms sequenced market orders, TP/SL, and community Meme LP vaults.",
+  "description": "Official Model Context Protocol (MCP) server, 0-Gas TradingSession executor & Market-Maker OI-Arbitrage SDK for OURS (ours.meme) — 56 non-custodial BNB Chain perpetual DEX tools across 11 Pyth feeds (BTC, ETH, XAU, XAG, BNB, SOL, XRP, DOGE, HYPE, TRX, PYTH) with 0.02% OI-balancing fees, 0% profit haircut, and zero-lockup GM/MLV LP vaults.",
   "type": "module",
   "bin": {
     "ours-mcp": "./bin/ours-mcp.mjs"

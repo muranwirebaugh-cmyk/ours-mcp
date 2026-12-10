@@ -1,0 +1,5 @@
+# Optional dependencies for on-chain signing & high-throughput HTTP pooling.
+# The dry-run scanner & calldata builder runs with zero third-party packages (uses httpx/requests or system curl).
+httpx>=0.27.0
+web3>=7.0.0
+eth-account>=0.13.0

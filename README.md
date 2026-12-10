@@ -4,12 +4,29 @@
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 [![ARD 1.0](https://img.shields.io/badge/ARD_1.0-100%2F100-brightgreen)](https://ours.meme/.well-known/ai-catalog.json)
 
-Official **Model Context Protocol (MCP)** server, **0-Gas TradingSession executor**, and zero-dependency stdio bridge for **[OURS (`ours.meme`)](https://ours.meme/en)** — an AI-native perpetual DEX on **BNB Smart Chain (BSC)** supporting both **USDC-margined** (with shared MLV/GLV pools) and **isolated Meme token-margined** markets, featuring `0%` open / losing-close / stop-loss fees, pure **Pyth Network** `BTC / ETH / 24x7 Gold (XAU)` bid/ask execution, and **~250ms sequenced fills**.
+Official **Model Context Protocol (MCP)** server, **0-Gas TradingSession executor**, and zero-dependency stdio bridge for **[OURS (`ours.meme`)](https://ours.meme/en)** — an AI-native perpetual DEX launchpad on **BNB Smart Chain (BSC)** supporting both **USDC-margined** (with zero-lockup `GM` / shared `MLV` pools) and **isolated Meme token-margined** markets across **11 real-time Pyth Network feeds** (`BTC`, `ETH`, `XAU`, `XAG`, `BNB`, `SOL`, `XRP`, `DOGE`, `HYPE`, `TRX`, `PYTH`), featuring **`0.02%` (`2 bps`) OI-balancing fees** (`0.035%` standard fee), **`0%` profit haircut**, non-custodial `SubaccountRouter` bounded session keys, and **~250ms sequenced fills**.
 
 - **English Portal**: [https://ours.meme/en](https://ours.meme/en) | **简体中文**: [https://ours.meme](https://ours.meme) | **日本語**: [https://ours.meme/ja](https://ours.meme/ja) | **한국어**: [https://ours.meme/ko](https://ours.meme/ko)
 - **1-Click AI Session Pairing & Kill-Switch**: [https://ours.meme/agent](https://ours.meme/agent)
 - **56-Tool Agent & MCP Specification**: [https://ours.meme/agent.md](https://ours.meme/agent.md)
 - **Bundled Agent Skill (`SKILL.md`)**: [`./skills/oursmeme/SKILL.md`](./skills/oursmeme/SKILL.md)
+- **Institutional Market-Maker & 2-bps OI-Balancing Arbitrage Starter Kit (TS + Python + DefiLlama Adapter)**: [`./examples/market-maker-oi-arb-starter`](./examples/market-maker-oi-arb-starter)
+
+---
+
+## Market-Maker & 2-bps OI-Balancing Arbitrage Starter Kit (TypeScript & Python)
+
+For quantitative market makers, delta-neutral basis desks, and algorithmic LPs, [`./examples/market-maker-oi-arb-starter`](./examples/market-maker-oi-arb-starter) provides production-ready **TypeScript** and **Python** engines wired directly to the public OpenAPI 3.1 endpoints (`https://devapi.ours.meme/api/agent/openapi.json`):
+
+- **2-bps OI-Balancing Scanner**: Scans all 11 Pyth feeds (`BTC`, `ETH`, `XAU`, `XAG`, `BNB`, `SOL`, `XRP`, `DOGE`, `HYPE`, `TRX`, `PYTH`), ranks directional OI skew (`longPct`), and targets the **`0.02%` (`2 bps`)** minority-side entry + positive hourly funding carry (`0%` profit haircut) for external CEX basis hedging.
+- **Zero-Lockup `GM` / `MLV` Vault Provision**: Builds deterministic calldata for `0`-lockup liquidity vault deposits and withdrawals (`build_deposit_lp`).
+- **Cold/Hot Key Isolation (`SubaccountRouter`)**: Treasury MPC / Safe wallets delegate bounded hot execution keys on-chain (`maxActions`, `days`, `usdcBudget`, zero withdrawal privileges) via `build_agent_authorize`.
+
+```bash
+git clone https://github.com/muranwirebaugh-cmyk/ours-mcp.git
+node --experimental-strip-types ours-mcp/examples/market-maker-oi-arb-starter/typescript/mm-oi-arb.ts
+python3 ours-mcp/examples/market-maker-oi-arb-starter/python/mm_oi_arb.py
+```
 
 ---
 
