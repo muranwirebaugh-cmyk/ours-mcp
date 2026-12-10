@@ -72,10 +72,31 @@ Or add to `.cursor/mcp.json` / `claude_desktop_config.json`:
 Then simply tell your AI agent:
 > *"Pair my OURS trading session with a 50 USDC per-order cap and 10x max leverage."*
 
-### Option B — Remote Streamable HTTP (Read-Only + Unsigned Calldata Builders)
+### Option B — Remote Streamable HTTP (Claude Code Plugin, OpenAI Codex CLI, GitHub Copilot, Cursor)
 
 ```bash
+# Claude Code Remote HTTP MCP:
 claude mcp add --transport http oursmeme https://devapi.ours.meme/api/mcp
+
+# Claude Code Plugin Marketplace (installs remote MCP + bundled skills/oursmeme):
+claude plugin marketplace add muranwirebaugh-cmyk/ours-mcp
+claude plugin install oursmeme@ours-mcp
+
+# OpenAI Codex CLI (`~/.codex/config.toml` or CLI):
+codex mcp add oursmeme --url https://devapi.ours.meme/api/mcp
+```
+
+For VS Code / GitHub Copilot (`.vscode/mcp.json`):
+
+```json
+{
+  "servers": {
+    "oursmeme": {
+      "type": "http",
+      "url": "https://devapi.ours.meme/api/mcp"
+    }
+  }
+}
 ```
 
 ### Run Tests from Source

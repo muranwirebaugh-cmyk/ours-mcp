@@ -1,0 +1,26 @@
+{
+  "name": "oursmeme",
+  "version": "1.1.0",
+  "description": "48 standard gasless/OpenAPI MCP tools and 50 Binance Agentic Wallet / SubaccountRouter zero-private-key session tools for OURS (ours.meme) Pyth perpetuals on BNB Smart Chain.",
+  "author": {
+    "name": "OURS",
+    "url": "https://ours.meme/en"
+  },
+  "homepage": "https://ours.meme/agent",
+  "repository": "https://github.com/muranwirebaugh-cmyk/ours-mcp",
+  "license": "MIT",
+  "keywords": [
+    "mcp",
+    "perpetuals",
+    "bnb-chain",
+    "pyth",
+    "quant",
+    "trading"
+  ],
+  "mcpServers": {
+    "oursmeme": {
+      "type": "http",
+      "url": "https://devapi.ours.meme/api/mcp"
+    }
+  }
+}

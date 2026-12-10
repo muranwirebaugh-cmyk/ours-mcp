@@ -1,0 +1,14 @@
+{
+  "name": "ours-mcp",
+  "owner": {
+    "name": "OURS",
+    "url": "https://ours.meme/en"
+  },
+  "plugins": [
+    {
+      "name": "oursmeme",
+      "source": "./",
+      "description": "Non-custodial BNB Smart Chain Pyth perpetual DEX & 2-bps OI-balancing MCP server and skill pack."
+    }
+  ]
+}
