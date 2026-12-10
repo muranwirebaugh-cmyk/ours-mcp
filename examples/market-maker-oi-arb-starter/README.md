@@ -57,6 +57,10 @@ examples/market-maker-oi-arb-starter/
 ├── python/
 │   ├── requirements.txt
 │   └── mm_oi_arb.py          # Runnable Python 3.10+ quant client + web3.py signing loop
+├── hummingbot/
+│   ├── README.md
+│   ├── oursmeme_oi_funding_arb_v2.py           # Drop-in Hummingbot V2 ScriptStrategyBase + standalone check
+│   └── HGP-oursmeme-perpetual-connector-spec.md # HGP & PerpetualDerivativePyBase native connector blueprint
 └── defillama-adapter/
     ├── README.md
     └── index.js              # Pre-built DefiLlama dimension-adapters (volume/fees) & TVL module
@@ -81,3 +85,14 @@ MIN_SKEW_PCT=10 COLLATERAL_USDC=500 LEVERAGE=5 \
 cd examples/market-maker-oi-arb-starter/python
 python3 mm_oi_arb.py --min-skew 10 --collateral 500 --leverage 5
 ```
+
+### Run Hummingbot V2 2-bps OI-Balancing Strategy (`ScriptStrategyBase`)
+
+Drop [`hummingbot/oursmeme_oi_funding_arb_v2.py`](./hummingbot/oursmeme_oi_funding_arb_v2.py) directly into your Hummingbot `scripts/` folder (`start --script oursmeme_oi_funding_arb_v2.py`), or run the standalone live pre-flight check from any terminal:
+
+```bash
+python3 examples/market-maker-oi-arb-starter/hummingbot/oursmeme_oi_funding_arb_v2.py \
+  --standalone-check --underlying ALL --min-skew 5 --collateral 100 --leverage 5
+```
+
+See [`hummingbot/HGP-oursmeme-perpetual-connector-spec.md`](./hummingbot/HGP-oursmeme-perpetual-connector-spec.md) for the native `PerpetualDerivativePyBase` (`oursmeme_perpetual`) connector specification and Hummingbot Governance Proposal (HGP) blueprint.

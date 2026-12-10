@@ -10,7 +10,7 @@ Official **Model Context Protocol (MCP)** server, **0-Gas TradingSession executo
 - **1-Click AI Session Pairing & Kill-Switch**: [https://ours.meme/agent](https://ours.meme/agent)
 - **56-Tool Agent & MCP Specification**: [https://ours.meme/agent.md](https://ours.meme/agent.md)
 - **Bundled Agent Skill (`SKILL.md`)**: [`./skills/oursmeme/SKILL.md`](./skills/oursmeme/SKILL.md)
-- **Institutional Market-Maker & 2-bps OI-Balancing Arbitrage Starter Kit (TS + Python + DefiLlama Adapter)**: [`./examples/market-maker-oi-arb-starter`](./examples/market-maker-oi-arb-starter)
+- **Institutional Market-Maker & 2-bps OI-Balancing Arbitrage Starter Kit (TS + Python + Hummingbot V2 + DefiLlama Adapter)**: [`./examples/market-maker-oi-arb-starter`](./examples/market-maker-oi-arb-starter)
 
 ---
 
@@ -21,11 +21,13 @@ For quantitative market makers, delta-neutral basis desks, and algorithmic LPs, 
 - **2-bps OI-Balancing Scanner**: Scans all 11 Pyth feeds (`BTC`, `ETH`, `XAU`, `XAG`, `BNB`, `SOL`, `XRP`, `DOGE`, `HYPE`, `TRX`, `PYTH`), ranks directional OI skew (`longPct`), and targets the **`0.02%` (`2 bps`)** minority-side entry + positive hourly funding carry (`0%` profit haircut) for external CEX basis hedging.
 - **Zero-Lockup `GM` / `MLV` Vault Provision**: Builds deterministic calldata for `0`-lockup liquidity vault deposits and withdrawals (`build_deposit_lp`).
 - **Cold/Hot Key Isolation (`SubaccountRouter`)**: Treasury MPC / Safe wallets delegate bounded hot execution keys on-chain (`maxActions`, `days`, `usdcBudget`, zero withdrawal privileges) via `build_agent_authorize`.
+- **Hummingbot V2 `ScriptStrategyBase` & HGP Blueprint**: Drop [`./examples/market-maker-oi-arb-starter/hummingbot/oursmeme_oi_funding_arb_v2.py`](./examples/market-maker-oi-arb-starter/hummingbot/oursmeme_oi_funding_arb_v2.py) directly into `hummingbot/scripts/` to pair OURS `2-bps` minority-side entries with `binance_perpetual` / `okx_perpetual` / `hyperliquid_perpetual` delta hedges (see [`HGP-oursmeme-perpetual-connector-spec.md`](./examples/market-maker-oi-arb-starter/hummingbot/HGP-oursmeme-perpetual-connector-spec.md)).
 
 ```bash
 git clone https://github.com/muranwirebaugh-cmyk/ours-mcp.git
 node --experimental-strip-types ours-mcp/examples/market-maker-oi-arb-starter/typescript/mm-oi-arb.ts
 python3 ours-mcp/examples/market-maker-oi-arb-starter/python/mm_oi_arb.py
+python3 ours-mcp/examples/market-maker-oi-arb-starter/hummingbot/oursmeme_oi_funding_arb_v2.py --standalone-check
 ```
 
 ---
